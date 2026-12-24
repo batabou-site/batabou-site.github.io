@@ -1,125 +1,1232 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>لعبة الشدة - باتابو</title>
-<style>
-body{font-family:Arial;background:#0b6e4f;color:#fff;text-align:center;margin:0;padding:15px}
-h1{margin:5px}
-.score{display:flex;justify-content:space-around;background:#084c36;padding:10px;border-radius:12px}
-h3{margin:15px 0 5px}
-.row{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;min-height:95px;background:#ffffff22;padding:10px;border-radius:12px}
-.card{width:58px;height:85px;background:#fff;color:#111;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:24px;font-weight:bold;box-shadow:0 3px 6px #0006}
-.red{color:#d00}
-button.card{border:3px solid transparent;cursor:pointer}
-button.card:hover{border-color:gold;transform:translateY(-5px)}
-.sel{border-color:gold!important;background:#fff8c9}
-#msg{font-size:19px;font-weight:bold;min-height:28px}
-.btn{background:gold;border:0;padding:12px 25px;border-radius:10px;font-size:18px;font-weight:bold}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>شوتها - كرة قدم طاولة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: 'Cairo', Tahoma, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at center, #2d5a12 0%, #163008 65%, #0c1b04 100%);
+      color: #fff;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+
+    /* الشريط العلوي (HUD) مطابق لتصميم الصورة */
+    .hud-wrapper {
+      width: min(98vw, 960px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      position: relative;
+      z-index: 20;
+    }
+
+    .hud-bar {
+      flex: 1;
+      max-width: 720px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      background: linear-gradient(180deg, #4b5563 0%, #1f2937 45%, #0f172a 100%);
+      border: 2px solid #94a3b8;
+      border-top: none;
+      border-radius: 0 0 28px 28px;
+      padding: 6px 14px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      gap: 10px;
+    }
+
+    .player-slot {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .player-slot.right {
+      justify-content: flex-end;
+      text-align: left;
+    }
+
+    .avatar-ring {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      padding: 3px;
+      background: linear-gradient(135deg, #475569, #0f172a);
+      box-shadow: 0 0 0 2px #64748b, 0 4px 10px rgba(0,0,0,0.6);
+      position: relative;
+      flex-shrink: 0;
+      transition: all 0.25s ease;
+    }
+    .avatar-ring.active-turn {
+      background: linear-gradient(135deg, #fde047, #f59e0b, #b45309);
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.85), 0 0 0 2px #fef08a;
+      transform: scale(1.06);
+    }
+
+    .avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #334155, #020617);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-weight: 900;
+      font-size: 18px;
+      color: #e2e8f0;
+    }
+    .avatar-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .player-name {
+      font-size: 12px;
+      background: rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 1px 10px;
+      border-radius: 999px;
+      color: #f8fafc;
+      white-space: nowrap;
+      max-width: 115px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-timer {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #ffffff;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+      font-variant-numeric: tabular-nums;
+    }
+    .player-timer.low-time {
+      color: #f87171;
+      animation: pulseTime 0.8s infinite alternate;
+    }
+    @keyframes pulseTime {
+      from { opacity: 1; }
+      to { opacity: 0.45; }
+    }
+
+    .score-box {
+      background: linear-gradient(180deg, #1e293b 0%, #020617 100%);
+      border: 2px solid #64748b;
+      border-radius: 14px;
+      padding: 4px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.8);
+    }
+    .score-num {
+      font-size: 32px;
+      font-weight: 900;
+      line-height: 1;
+      color: #bef264;
+      text-shadow: 0 0 12px rgba(163, 230, 53, 0.65);
+      min-width: 24px;
+      text-align: center;
+    }
+    .score-sep {
+      width: 2px;
+      height: 28px;
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    /* حاوية الملعب */
+    .stage-container {
+      position: relative;
+      width: min(98vw, 960px);
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7), 0 0 0 4px #cbd5e1;
+      touch-action: none;
+      display: block;
+      background: #2f7d1e;
+    }
+
+    /* الأزرار الجانبية */
+    .side-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.92));
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.45);
+      transition: transform 0.15s, background 0.15s;
+      position: relative;
+    }
+    .side-btn:hover {
+      background: rgba(51, 65, 85, 0.95);
+      transform: translateY(-2px);
+    }
+    .side-btn:active {
+      transform: scale(0.92);
+    }
+    .badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #fff;
+    }
+
+    .floating-left {
+      position: absolute;
+      left: 12px;
+      bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 15;
+    }
+
+    .floating-right {
+      position: absolute;
+      right: 12px;
+      top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 15;
+    }
+
+    /* بانر الرسائل وسط الملعب */
+    .center-banner {
+      position: absolute;
+      top: 18%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fef08a;
+      padding: 6px 20px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      z-index: 25;
+      white-space: nowrap;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+    }
+    .center-banner.show {
+      opacity: 1;
+    }
+
+    /* فقاعة الدردشة */
+    .chat-bubble {
+      position: absolute;
+      bottom: 72px;
+      left: 64px;
+      background: #ffffff;
+      color: #0f172a;
+      padding: 6px 14px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 13px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+      z-index: 26;
+      opacity: 0;
+      transform: scale(0.8);
+      transition: all 0.2s ease;
+      pointer-events: none;
+    }
+    .chat-bubble.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* نافذة الإعدادات */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 12px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      width: min(95vw, 520px);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #1e293b, #0f172a);
+      border: 2px solid #475569;
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.75);
+    }
+
+    @media (max-width: 640px) {
+      .avatar-ring { width: 38px; height: 38px; }
+      .player-timer { font-size: 14px; }
+      .score-num { font-size: 24px; }
+      .score-box { padding: 4px 10px; gap: 8px; }
+      .side-btn { width: 38px; height: 38px; }
+      .player-name { font-size: 10px; max-width: 72px; }
+    }
+  </style>
 </head>
 <body>
-<h1>🃏 لعبة الشدّة</h1>
-<div class="score">
-<div>أنت<br><b id="ps">0</b> ورقة<br>شدّات: <b id="psh">0</b></div>
-<div>باقي الورق<br><b id="deck">0</b></div>
-<div>الكمبيوتر<br><b id="cs">0</b> ورقة<br>شدّات: <b id="csh">0</b></div>
-</div>
-<p id="msg">اختر ورقة من يدك، ثم اختر أوراق الطاولة</p>
-<h3>الكمبيوتر</h3><div class="row" id="comp"></div>
-<h3>الطاولة</h3><div class="row" id="table"></div>
-<h3>أوراقك - اضغط ورقة للعبها</h3><div class="row" id="player"></div>
-<br><button class="btn" onclick="start()">لعبة جديدة</button>
 
-<script>
-let deck=[],player=[],comp=[],table=[],pPile=[],cPile=[],pSh=0,cSh=0,selected=[];
-const suits=[["♠",0],["♥",1],["♦",1],["♣",0]];
-const names={1:"A",11:"J",12:"Q",13:"K"};
-function makeDeck(){
- deck=[];
- for(let s of suits)for(let v=1;v<=13;v++)deck.push({v,s:s[0],red:s[1]});
- deck.sort(()=>Math.random()-.5);
-}
-function cardHTML(c,click,cls=""){
- let n=names[c.v]||c.v;
- return `<button class="card ${c.red?"red":""} ${cls}" onclick="${click}"><span>${n}</span><span>${c.s}</span></button>`;
-}
-function draw(){
- document.getElementById("ps").textContent=pPile.length;
- document.getElementById("cs").textContent=cPile.length;
- document.getElementById("psh").textContent=pSh;
- document.getElementById("csh").textContent=cSh;
- document.getElementById("deck").textContent=deck.length;
- document.getElementById("comp").innerHTML=comp.map(()=>`<div class="card">🂠</div>`).join("");
- document.getElementById("table").innerHTML=table.map((c,i)=>cardHTML(c,`pickTable(${i})`,selected.includes(i)?"sel":"")).join("")||"الطاولة فارغة";
- document.getElementById("player").innerHTML=player.map((c,i)=>cardHTML(c,`play(${i})`)).join("");
-}
-function msg(t){document.getElementById("msg").textContent=t}
-function valid(card,cards){
- if(!cards.length)return true;
- if(card.v>10)return cards.length==1&&cards[0].v==card.v;
- return cards.every(c=>c.v<=10)&&cards.reduce((a,c)=>a+c.v,0)==card.v;
-}
-function pickTable(i){
- selected=selected.includes(i)?selected.filter(x=>x!=i):[...selected,i];
- draw();
-}
-function capture(who,card,cards){
- let pile=who=="p"?pPile:cPile;
- pile.push(card,...cards);
- if(table.length==0){
-   if(who=="p")pSh++;else cSh++;
-   msg(who=="p"?"🎉 شدّة إلك!":"الكمبيوتر عمل شدّة!");
- }
-}
-function play(i){
- let card=player[i],cards=selected.map(x=>table[x]);
- if(!valid(card,cards)){msg("❌ الاختيار غلط: لازم نفس الرقم أو مجموعهم يساوي ورقتك");return}
- player.splice(i,1);
- table=table.filter((_,x)=>!selected.includes(x));
- selected=[];
- if(cards.length)capture("p",card,cards);
- else{table.push(card);msg("لعبت ورقة على الطاولة")}
- draw();setTimeout(compTurn,700);
-}
-function bestMove(hand){
- for(let i=0;i<hand.length;i++){
-  let c=hand[i];
-  let match=table.filter(t=>t.v==c.v);
-  if(match.length)return{i,cards:[match[0]]};
-  if(c.v<=10){
-   for(let a=0;a<table.length;a++)for(let b=a+1;b<table.length;b++)
-    if(table[a].v+table[b].v==c.v)return{i,cards:[table[a],table[b]]};
-  }
- }
- return{i:0,cards:[]};
-}
-function compTurn(){
- if(!comp.length)return nextRound();
- let m=bestMove(comp),card=comp.splice(m.i,1)[0];
- table=table.filter(t=>!m.cards.includes(t));
- if(m.cards.length){capture("c",card,m.cards);if(table.length)msg("الكمبيوتر أخذ أوراق من الطاولة")}
- else{table.push(card);msg("الكمبيوتر لعب ورقة، دورك")}
- draw();nextRound();
-}
-function nextRound(){
- if(player.length||comp.length)return;
- if(deck.length>=8){
-   player=deck.splice(0,4);comp=deck.splice(0,4);
-   msg("توزيع جديد، دورك");draw();return;
- }
- pPile.push(...table);table=[];
- let p=pPile.length+pSh*10,c=cPile.length+cSh*10;
- msg(p>c?`🏆 فزت! نقاطك ${p} مقابل ${c}`:p<c?`خسرت، نقاطك ${p} مقابل ${c}`:`تعادل ${p} - ${c}`);
- draw();
-}
-function start(){
- makeDeck();pPile=[];cPile=[];pSh=0;cSh=0;selected=[];
- table=deck.splice(0,4);player=deck.splice(0,4);comp=deck.splice(0,4);
- msg("اختر أوراق الطاولة أولاً إذا بدك تأخذ، ثم اضغط ورقتك");draw();
-}
-start();
-</script>
+  <!-- الشريط العلوي (HUD) -->
+  <div class="hud-wrapper">
+    <!-- أزرار القائمة اليسرى العلوية -->
+    <div class="flex items-center gap-2">
+      <button id="btnSettings" class="side-btn" title="لوحة التحكم والإعدادات">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <span class="badge">1</span>
+      </button>
+      <button id="btnSound" class="side-btn" title="كتم / تشغيل الصوت">
+        <span id="soundIcon">🔊</span>
+      </button>
+    </div>
+
+    <!-- اللوحة المركزية -->
+    <div class="hud-bar">
+      <!-- اللاعب 2 (الأحمر - يمين الشاشة في RTL) -->
+      <div class="player-slot">
+        <div class="avatar-ring" id="p2Ring">
+          <div class="avatar-inner" id="p2AvatarBox">أ</div>
+        </div>
+        <div class="flex flex-col items-start">
+          <span class="player-name" id="p2NameDisplay">أحمد (أحمر)</span>
+          <span class="player-timer" id="p2TimerDisplay">03:00</span>
+        </div>
+      </div>
+
+      <!-- النتيجة -->
+      <div class="score-box">
+        <span class="score-num" id="scoreRed">0</span>
+        <span class="score-sep"></span>
+        <span class="score-num" id="scoreBlue">0</span>
+      </div>
+
+      <!-- اللاعب 1 (الأزرق - يسار الشاشة في RTL) -->
+      <div class="player-slot right">
+        <div class="flex flex-col items-end">
+          <span class="player-name" id="p1NameDisplay">اللاعب 1 (أزرق)</span>
+          <span class="player-timer" id="p1TimerDisplay">03:00</span>
+        </div>
+        <div class="avatar-ring active-turn" id="p1Ring">
+          <div class="avatar-inner" id="p1AvatarBox">ل</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- عنوان اللعبة يميناً -->
+    <div class="hidden sm:flex flex-col items-center">
+      <span class="font-black text-lg text-white tracking-wide drop-shadow">شوتها</span>
+      <span id="turnBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-600 text-white">دور الأزرق</span>
+    </div>
+  </div>
+
+  <!-- منطقة الملعب -->
+  <div class="stage-container">
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+    <!-- بانر الإشعارات داخل الملعب -->
+    <div id="centerBanner" class="center-banner">سجّل هدفين قبل نفاذ وقتك!</div>
+
+    <!-- فقاعة الدردشة -->
+    <div id="chatBubble" class="chat-bubble"></div>
+
+    <!-- أزرار يسار الملعب: الدردشة والهدايا -->
+    <div class="floating-left" id="groupLeftBtns">
+      <button id="btnChat" class="side-btn" title="دردشة سريعة">💬</button>
+      <button id="btnGift" class="side-btn" title="إرسال هدية">🎁</button>
+    </div>
+
+    <!-- أزرار يمين الملعب: إعادة التمركز -->
+    <div class="floating-right" id="groupRightBtns">
+      <button id="btnResetPos" class="side-btn" title="إعادة تمركز الأقراص">↺</button>
+    </div>
+  </div>
+
+  <!-- قائمة الدردشة السريعة -->
+  <div id="chatModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-black text-yellow-300">💬 دردشة سريعة</h3>
+        <button onclick="closeModal('chatModal')" class="text-slate-300 hover:text-white text-xl font-bold">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button class="bg-slate-700 hover:bg-slate-600 p-2.5 rounded-xl font-bold text-sm" onclick="sendQuickChat('شوتها بقوة! ⚽')">شوتها بقوة! ⚽</button>
+        <button class="bg-slate-700 hover:bg-slate-600 p-2.5 rounded-xl font-bold text-sm" onclick="sendQuickChat('هدف رائع! 🔥')">هدف رائع! 🔥</button>
+        <button class="bg-slate-700 hover:bg-slate-600 p-2.5 rounded-xl font-bold text-sm" onclick="sendQuickChat('دفاع ممتاز 🛡️')">دفاع ممتاز 🛡️</button>
+        <button class="bg-slate-700 hover:bg-slate-600 p-2.5 rounded-xl font-bold text-sm" onclick="sendQuickChat('بالتوفيق! 🤝')">بالتوفيق! 🤝</button>
+        <button class="bg-slate-700 hover:bg-slate-600 p-2.5 rounded-xl font-bold text-sm" onclick="sendQuickChat('أسرع، الوقت ينفذ! ⏳')">أسرع، الوقت ينفذ! ⏳</button>
+        <button class="bg-slate-700 hover:bg-slate-600 p-2.5 rounded-xl font-bold text-sm" onclick="sendQuickChat('رمية موفقة 🎯')">رمية موفقة 🎯</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- لوحة التحكم الكاملة (Settings Modal) -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
+        <h2 class="text-xl font-black text-lime-400">⚙️ لوحة التحكم الكاملة</h2>
+        <button onclick="closeModal('settingsModal')" class="text-slate-300 hover:text-white text-2xl font-bold">✕</button>
+      </div>
+
+      <!-- أسماء اللاعبين -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">اسم اللاعب 1 (الأزرق)</label>
+          <input id="inputP1Name" type="text" value="اللاعب 1 (أزرق)" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">اسم اللاعب 2 (الأحمر)</label>
+          <input id="inputP2Name" type="text" value="أحمد (أحمر)" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+      </div>
+
+      <!-- وقت المباراة وهدف الفوز -->
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">وقت كل لاعب (دقائق)</label>
+          <select id="inputMatchTime" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white">
+            <option value="60">1:00 دقيقة</option>
+            <option value="120">2:00 دقيقتان</option>
+            <option value="180" selected>3:00 دقائق</option>
+            <option value="300">5:00 دقائق</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">أهداف الفوز</label>
+          <select id="inputWinGoals" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white">
+            <option value="2" selected>هدفان (2)</option>
+            <option value="3">3 أهداف</option>
+            <option value="5">5 أهداف</option>
+            <option value="99">لعب مفتوح</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- تخصيص الصور -->
+      <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3 mb-4">
+        <h4 class="text-sm font-bold text-yellow-300 mb-2">🖼️ تخصيص صور اللعبة</h4>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <label class="cursor-pointer bg-blue-600/30 hover:bg-blue-600/50 border border-blue-500/50 rounded-lg p-2 text-center font-bold">
+            صورة أقراص الأزرق
+            <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'blue')" />
+          </label>
+          <label class="cursor-pointer bg-red-600/30 hover:bg-red-600/50 border border-red-500/50 rounded-lg p-2 text-center font-bold">
+            صورة أقراص الأحمر
+            <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'red')" />
+          </label>
+          <label class="cursor-pointer bg-slate-700 hover:bg-slate-600 border border-slate-500 rounded-lg p-2 text-center font-bold">
+            صورة الكرة
+            <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'ball')" />
+          </label>
+          <label class="cursor-pointer bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-500/50 rounded-lg p-2 text-center font-bold">
+            خلفية الملعب
+            <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'pitch')" />
+          </label>
+        </div>
+      </div>
+
+      <!-- إظهار / إخفاء الأزرار الجانبية -->
+      <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3 mb-4">
+        <h4 class="text-sm font-bold text-sky-300 mb-2">🎛️ التحكم بالأزرار الجانبية</h4>
+        <div class="flex flex-wrap gap-4 text-sm">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="toggleChat" checked class="w-4 h-4 accent-lime-400" />
+            زر الدردشة
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="toggleGift" checked class="w-4 h-4 accent-lime-400" />
+            زر الهدايا
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="toggleReset" checked class="w-4 h-4 accent-lime-400" />
+            زر إعادة التمركز
+          </label>
+        </div>
+      </div>
+
+      <!-- أزرار الحفظ -->
+      <div class="flex items-center gap-2">
+        <button id="btnApplySettings" class="flex-1 bg-lime-500 hover:bg-lime-400 text-slate-950 font-black py-2.5 rounded-xl transition">حفظ وتطبيق</button>
+        <button id="btnNewMatch" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 rounded-xl transition">مباراة جديدة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة نهاية المباراة -->
+  <div id="gameOverModal" class="modal-backdrop">
+    <div class="modal-card text-center">
+      <div class="text-5xl mb-2">🏆</div>
+      <h2 id="winnerTitle" class="text-2xl font-black text-yellow-300 mb-2">انتهت المباراة!</h2>
+      <p id="winnerSub" class="text-slate-300 mb-5 font-bold">النتيجة النهائية: 0 - 0</p>
+      <button onclick="startNewMatch(); closeModal('gameOverModal')" class="w-full bg-lime-500 hover:bg-lime-400 text-slate-950 font-black py-3 rounded-xl text-lg transition">لعب مرة أخرى</button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * نظام الصوت (Web Audio API) لتوليد أصوات خفيفة دون ملفات خارجية
+     */
+    const AudioSys = {
+      ctx: null,
+      enabled: true,
+      init() {
+        if (!this.ctx) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      playKick(power = 0.5) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(160 + power * 90, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(55, this.ctx.currentTime + 0.11);
+          gain.gain.setValueAtTime(Math.min(0.3, 0.12 + power * 0.2), this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.12);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.13);
+        } catch (e) {}
+      },
+      playHit() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(420, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(180, this.ctx.currentTime + 0.06);
+          gain.gain.setValueAtTime(0.09, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.07);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.08);
+        } catch (e) {}
+      },
+      playGoal() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          const notes = [440, 554.37, 659.25, 880];
+          notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime + idx * 0.09);
+            gain.gain.setValueAtTime(0.18, this.ctx.currentTime + idx * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + idx * 0.09 + 0.35);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(this.ctx.currentTime + idx * 0.09);
+            osc.stop(this.ctx.currentTime + idx * 0.09 + 0.36);
+          });
+        } catch (e) {}
+      }
+    };
+
+    // إعداد Canvas والأبعاد الداخلية الثابتة للفيزياء
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = 960;
+    const H = 540;
+
+    // أبعاد حدود الملعب والمرميين
+    const PAD_X = 48;
+    const PAD_Y = 22;
+    const GOAL_W = 44;
+    const GOAL_H = 160;
+    const GOAL_TOP = (H - GOAL_H) / 2;
+    const GOAL_BOT = (H + GOAL_H) / 2;
+
+    // حالة الصور المخصصة
+    const customImages = { blue: null, red: null, ball: null, pitch: null };
+
+    // حالة اللعبة
+    let turn = 'blue'; // 'blue' أو 'red'
+    let scores = { blue: 0, red: 0 };
+    let matchDuration = 180;
+    let winGoals = 2;
+    let timers = { blue: 180, red: 180 };
+    let gameOver = false;
+    let waitingForStop = false;
+    let pendingTurnSwitch = false;
+    let goalCooldown = 0;
+
+    // متغيرات السحب والإفلات (Slingshot)
+    let draggingDisc = null;
+    let pointerPos = { x: 0, y: 0 };
+
+    // الكرة والأقراص
+    const ball = { x: W / 2, y: H / 2, vx: 0, vy: 0, r: 15, mass: 1.0 };
+    let discs = [];
+    let particles = [];
+
+    function initFormation() {
+      ball.x = W / 2;
+      ball.y = H / 2;
+      ball.vx = 0;
+      ball.vy = 0;
+
+      // توزيع الأقراص مطابق لتوزيع الصورة المرفقة (5 أزرق يسار، 5 أحمر يمين)
+      const blueCoords = [
+        [160, H / 2],
+        [275, 130],
+        [275, H - 130],
+        [405, 208],
+        [405, H - 208]
+      ];
+      const redCoords = [
+        [W - 160, H / 2],
+        [W - 275, 130],
+        [W - 275, H - 130],
+        [W - 405, 208],
+        [W - 405, H - 208]
+      ];
+
+      discs = [
+        ...blueCoords.map(([x, y]) => ({ team: 'blue', x, y, vx: 0, vy: 0, r: 28, mass: 2.2 })),
+        ...redCoords.map(([x, y]) => ({ team: 'red', x, y, vx: 0, vy: 0, r: 28, mass: 2.2 }))
+      ];
+      waitingForStop = false;
+      pendingTurnSwitch = false;
+    }
+
+    function updateHUD() {
+      document.getElementById('scoreBlue').textContent = scores.blue;
+      document.getElementById('scoreRed').textContent = scores.red;
+
+      const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      const p1t = document.getElementById('p1TimerDisplay');
+      const p2t = document.getElementById('p2TimerDisplay');
+      p1t.textContent = fmt(timers.blue);
+      p2t.textContent = fmt(timers.red);
+      p1t.classList.toggle('low-time', timers.blue <= 20 && turn === 'blue');
+      p2t.classList.toggle('low-time', timers.red <= 20 && turn === 'red');
+
+      document.getElementById('p1Ring').classList.toggle('active-turn', turn === 'blue');
+      document.getElementById('p2Ring').classList.toggle('active-turn', turn === 'red');
+
+      const badge = document.getElementById('turnBadge');
+      if (turn === 'blue') {
+        badge.textContent = 'دور الأزرق';
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-600 text-white';
+      } else {
+        badge.textContent = 'دور الأحمر';
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-600 text-white';
+      }
+    }
+
+    function showBanner(text, ms = 2200) {
+      const b = document.getElementById('centerBanner');
+      b.textContent = text;
+      b.classList.add('show');
+      clearTimeout(b._t);
+      b._t = setTimeout(() => b.classList.remove('show'), ms);
+    }
+
+    function spawnGoalParticles(x, y, color) {
+      for (let i = 0; i < 36; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 8;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          r: 3 + Math.random() * 5,
+          life: 1,
+          color
+        });
+      }
+    }
+
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * (W / rect.width),
+        y: (clientY - rect.top) * (H / rect.height)
+      };
+    }
+
+    function onPointerDown(e) {
+      if (gameOver || waitingForStop || goalCooldown > 0) return;
+      AudioSys.init();
+      const p = getCanvasCoords(e);
+      pointerPos = p;
+      for (const d of discs) {
+        if (d.team === turn && Math.hypot(p.x - d.x, p.y - d.y) <= d.r + 10) {
+          draggingDisc = d;
+          break;
+        }
+      }
+    }
+
+    function onPointerMove(e) {
+      if (!draggingDisc) return;
+      if (e.cancelable) e.preventDefault();
+      pointerPos = getCanvasCoords(e);
+    }
+
+    function onPointerUp() {
+      if (!draggingDisc) return;
+      const dx = draggingDisc.x - pointerPos.x;
+      const dy = draggingDisc.y - pointerPos.y;
+      const rawDist = Math.hypot(dx, dy);
+
+      if (rawDist > 12) {
+        const maxDrag = 135;
+        const powerRatio = Math.min(rawDist / maxDrag, 1);
+        const speed = powerRatio * 24;
+        const angle = Math.atan2(dy, dx);
+        draggingDisc.vx = Math.cos(angle) * speed;
+        draggingDisc.vy = Math.sin(angle) * speed;
+        AudioSys.playKick(powerRatio);
+        waitingForStop = true;
+        pendingTurnSwitch = true;
+      }
+      draggingDisc = null;
+    }
+
+    canvas.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+    canvas.addEventListener('touchstart', onPointerDown, { passive: false });
+    window.addEventListener('touchmove', onPointerMove, { passive: false });
+    window.addEventListener('touchend', onPointerUp);
+
+    // حل التصادم المرن مع الكتلة
+    function resolveCollision(a, b) {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = a.r + b.r;
+      if (dist > 0 && dist < minDist) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const overlap = minDist - dist;
+        const totalMass = a.mass + b.mass;
+        a.x -= nx * overlap * (b.mass / totalMass);
+        a.y -= ny * overlap * (b.mass / totalMass);
+        b.x += nx * overlap * (a.mass / totalMass);
+        b.y += ny * overlap * (a.mass / totalMass);
+
+        const rvx = b.vx - a.vx;
+        const rvy = b.vy - a.vy;
+        const velAlongNormal = rvx * nx + rvy * ny;
+        if (velAlongNormal > 0) return;
+
+        const restitution = 0.88;
+        const j = -(1 + restitution) * velAlongNormal / (1 / a.mass + 1 / b.mass);
+        a.vx -= (j / a.mass) * nx;
+        a.vy -= (j / a.mass) * ny;
+        b.vx += (j / b.mass) * nx;
+        b.vy += (j / b.mass) * ny;
+
+        if (Math.abs(velAlongNormal) > 1.2) AudioSys.playHit();
+      }
+    }
+
+    function checkGoalWin() {
+      if (scores.blue >= winGoals || scores.red >= winGoals) {
+        endMatch(scores.blue >= winGoals ? 'blue' : 'red');
+      }
+    }
+
+    function endMatch(winnerTeam) {
+      gameOver = true;
+      const p1 = document.getElementById('p1NameDisplay').textContent;
+      const p2 = document.getElementById('p2NameDisplay').textContent;
+      document.getElementById('winnerTitle').textContent =
+        winnerTeam === 'blue' ? `🏆 فاز ${p1}!` : `🏆 فاز ${p2}!`;
+      document.getElementById('winnerSub').textContent = `النتيجة النهائية: ${scores.red} - ${scores.blue}`;
+      openModal('gameOverModal');
+    }
+
+    function updatePhysics() {
+      if (goalCooldown > 0) {
+        goalCooldown--;
+        if (goalCooldown === 0 && !gameOver) {
+          initFormation();
+          updateHUD();
+        }
+      }
+
+      const all = [...discs, ball];
+      let anyMoving = false;
+
+      for (const obj of all) {
+        obj.x += obj.vx;
+        obj.y += obj.vy;
+        obj.vx *= 0.982;
+        obj.vy *= 0.982;
+
+        if (Math.hypot(obj.vx, obj.vy) < 0.08) {
+          obj.vx = 0;
+          obj.vy = 0;
+        } else {
+          anyMoving = true;
+        }
+
+        // ارتداد الجدران العلوية والسفلية
+        if (obj.y - obj.r < PAD_Y) {
+          obj.y = PAD_Y + obj.r;
+          obj.vy *= -0.85;
+        }
+        if (obj.y + obj.r > H - PAD_Y) {
+          obj.y = H - PAD_Y - obj.r;
+          obj.vy *= -0.85;
+        }
+
+        // الارتداد عن الجدران الجانبية مع فتح المرميين للكرة
+        const isBall = obj === ball;
+        const inGoalY = obj.y > GOAL_TOP + (isBall ? 4 : 0) && obj.y < GOAL_BOT - (isBall ? 4 : 0);
+
+        if (obj.x - obj.r < PAD_X && !(isBall && inGoalY)) {
+          obj.x = PAD_X + obj.r;
+          obj.vx *= -0.85;
+        }
+        if (obj.x + obj.r > W - PAD_X && !(isBall && inGoalY)) {
+          obj.x = W - PAD_X - obj.r;
+          obj.vx *= -0.85;
+        }
+      }
+
+      // تصادمات الكرة والأقراص
+      for (let i = 0; i < all.length; i++) {
+        for (let j = i + 1; j < all.length; j++) {
+          resolveCollision(all[i], all[j]);
+        }
+      }
+
+      // التحقق من تسجيل هدف
+      if (goalCooldown === 0 && !gameOver) {
+        if (ball.x < PAD_X - 8) {
+          // هدف للأحمر في مرمى الأزرق (يسار)
+          scores.red++;
+          AudioSys.playGoal();
+          spawnGoalParticles(PAD_X + 20, ball.y, '#f87171');
+          showBanner('⚽ هدف للفريق الأحمر!', 1800);
+          turn = 'blue';
+          goalCooldown = 95;
+          updateHUD();
+          checkGoalWin();
+        } else if (ball.x > W - PAD_X + 8) {
+          // هدف للأزرق في مرمى الأحمر (يمين)
+          scores.blue++;
+          AudioSys.playGoal();
+          spawnGoalParticles(W - PAD_X - 20, ball.y, '#60a5fa');
+          showBanner('⚽ هدف للفريق الأزرق!', 1800);
+          turn = 'red';
+          goalCooldown = 95;
+          updateHUD();
+          checkGoalWin();
+        }
+      }
+
+      // تبادل الدور بعد توقف كل الأجسام
+      if (waitingForStop && !anyMoving && goalCooldown === 0) {
+        waitingForStop = false;
+        if (pendingTurnSwitch) {
+          pendingTurnSwitch = false;
+          turn = turn === 'blue' ? 'red' : 'blue';
+          updateHUD();
+        }
+      }
+
+      // تحديث الجزيئات
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.life -= 0.025;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+    }
+
+    // رسم الملعب والشباك والخطوط
+    function drawPitch() {
+      if (customImages.pitch) {
+        ctx.drawImage(customImages.pitch, 0, 0, W, H);
+      } else {
+        // أرضية خضراء مخططة
+        const stripes = 12;
+        const innerW = W - PAD_X * 2;
+        const sw = innerW / stripes;
+        ctx.fillStyle = '#256117';
+        ctx.fillRect(0, 0, W, H);
+        for (let i = 0; i < stripes; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#317b1e' : '#3d9425';
+          ctx.fillRect(PAD_X + i * sw, PAD_Y, sw, H - PAD_Y * 2);
+        }
+      }
+
+      // خطوط الملعب البيضاء
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(PAD_X, PAD_Y, W - PAD_X * 2, H - PAD_Y * 2);
+
+      // خط المنتصف ودائرة الوسط
+      ctx.beginPath();
+      ctx.moveTo(W / 2, PAD_Y);
+      ctx.lineTo(W / 2, H - PAD_Y);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, 72, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // منطقتا الجزاء
+      const penW = 115, penH = 250;
+      ctx.strokeRect(PAD_X, (H - penH) / 2, penW, penH);
+      ctx.strokeRect(W - PAD_X - penW, (H - penH) / 2, penW, penH);
+
+      // رسم المرميين والشباك
+      function drawGoalNet(x, width) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.fillRect(x, GOAL_TOP, width, GOAL_H);
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 1;
+        for (let gx = x; gx <= x + width; gx += 9) {
+          ctx.beginPath(); ctx.moveTo(gx, GOAL_TOP); ctx.lineTo(gx, GOAL_BOT); ctx.stroke();
+        }
+        for (let gy = GOAL_TOP; gy <= GOAL_BOT; gy += 10) {
+          ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x + width, gy); ctx.stroke();
+        }
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(x, GOAL_TOP, width, GOAL_H);
+      }
+
+      drawGoalNet(PAD_X - GOAL_W, GOAL_W);
+      drawGoalNet(W - PAD_X, GOAL_W);
+    }
+
+    // رسم قرص ثلاثي الأبعاد أنيق
+    function drawDisc(d) {
+      const isTurn = d.team === turn && !waitingForStop && !gameOver;
+
+      // ظل القرص
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.beginPath();
+      ctx.ellipse(d.x + 3, d.y + 6, d.r, d.r * 0.92, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // هالة تحديد الدور
+      if (isTurn) {
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r + 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // إطار معدني خارجي
+      const rim = ctx.createLinearGradient(d.x - d.r, d.y - d.r, d.x + d.r, d.y + d.r);
+      rim.addColorStop(0, '#f8fafc');
+      rim.addColorStop(0.5, '#94a3b8');
+      rim.addColorStop(1, '#334155');
+      ctx.fillStyle = rim;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // داخل القرص أو الصورة المخصصة
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r - 4, 0, Math.PI * 2);
+      ctx.clip();
+
+      if (customImages[d.team]) {
+        ctx.drawImage(customImages[d.team], d.x - d.r, d.y - d.r, d.r * 2, d.r * 2);
+      } else {
+        const innerGrad = ctx.createRadialGradient(d.x - 6, d.y - 6, 2, d.x, d.y, d.r);
+        if (d.team === 'blue') {
+          innerGrad.addColorStop(0, '#60a5fa');
+          innerGrad.addColorStop(0.6, '#2563eb');
+          innerGrad.addColorStop(1, '#1e3a8a');
+        } else {
+          innerGrad.addColorStop(0, '#f87171');
+          innerGrad.addColorStop(0.6, '#dc2626');
+          innerGrad.addColorStop(1, '#7f1d1d');
+        }
+        ctx.fillStyle = innerGrad;
+        ctx.fillRect(d.x - d.r, d.y - d.r, d.r * 2, d.r * 2);
+
+        // زخرفة نجمة وسط القرص
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r - 10, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // رسم كرة القدم
+    function drawBall() {
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(ball.x + 2, ball.y + 4, ball.r, ball.r * 0.9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+      ctx.clip();
+
+      if (customImages.ball) {
+        ctx.drawImage(customImages.ball, ball.x - ball.r, ball.y - ball.r, ball.r * 2, ball.r * 2);
+      } else {
+        const bg = ctx.createRadialGradient(ball.x - 4, ball.y - 4, 2, ball.x, ball.y, ball.r);
+        bg.addColorStop(0, '#ffffff');
+        bg.addColorStop(1, '#cbd5e1');
+        ctx.fillStyle = bg;
+        ctx.fillRect(ball.x - ball.r, ball.y - ball.r, ball.r * 2, ball.r * 2);
+
+        // رقع سوداء كلاسيكية
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+        for (let a = 0; a < 5; a++) {
+          const ang = (a * Math.PI * 2) / 5;
+          ctx.beginPath();
+          ctx.arc(ball.x + Math.cos(ang) * 11, ball.y + Math.sin(ang) * 11, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    // رسم سهم التصويب (Slingshot)
+    function drawAimArrow() {
+      if (!draggingDisc) return;
+      const dx = draggingDisc.x - pointerPos.x;
+      const dy = draggingDisc.y - pointerPos.y;
+      const dist = Math.min(Math.hypot(dx, dy), 135);
+      const angle = Math.atan2(dy, dx);
+      const targetX = draggingDisc.x + Math.cos(angle) * dist * 1.15;
+      const targetY = draggingDisc.y + Math.sin(angle) * dist * 1.15;
+
+      // حلقة قوة التسديد
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.arc(draggingDisc.x, draggingDisc.y, dist * 0.55, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // خط الاتجاه
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(draggingDisc.x, draggingDisc.y);
+      ctx.lineTo(targetX, targetY);
+      ctx.stroke();
+
+      // رأس السهم
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(targetX, targetY);
+      ctx.lineTo(targetX - 16 * Math.cos(angle - 0.45), targetY - 16 * Math.sin(angle - 0.45));
+      ctx.lineTo(targetX - 16 * Math.cos(angle + 0.45), targetY - 16 * Math.sin(angle + 0.45));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, W, H);
+      drawPitch();
+      for (const d of discs) drawDisc(d);
+      drawBall();
+      drawAimArrow();
+
+      for (const pt of particles) {
+        ctx.globalAlpha = Math.max(0, pt.life);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function gameLoop() {
+      updatePhysics();
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // عداد الوقت لكل لاعب
+    setInterval(() => {
+      if (gameOver || goalCooldown > 0) return;
+      if (timers[turn] > 0) {
+        timers[turn]--;
+        updateHUD();
+        if (timers[turn] === 0) {
+          endMatch(turn === 'blue' ? 'red' : 'blue');
+        }
+      }
+    }, 1000);
+
+    // إدارة النوافذ المنبثقة
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    // رفع الصور المخصصة
+    function handleImageUpload(e, key) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => { customImages[key] = img; };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // دردشة سريعة
+    function sendQuickChat(text) {
+      closeModal('chatModal');
+      const bubble = document.getElementById('chatBubble');
+      bubble.textContent = text;
+      bubble.classList.add('show');
+      clearTimeout(bubble._t);
+      bubble._t = setTimeout(() => bubble.classList.remove('show'), 2500);
+    }
+
+    // بدء مباراة جديدة
+    function startNewMatch() {
+      scores = { blue: 0, red: 0 };
+      timers = { blue: matchDuration, red: matchDuration };
+      turn = 'blue';
+      gameOver = false;
+      goalCooldown = 0;
+      initFormation();
+      updateHUD();
+      showBanner(`سجّل ${winGoals === 99 ? 'أكبر عدد أهداف' : winGoals + ' أهداف'} قبل نفاذ وقتك!`, 2600);
+    }
+
+    // ربط الأزرار
+    document.getElementById('btnSettings').onclick = () => openModal('settingsModal');
+    document.getElementById('btnChat').onclick = () => openModal('chatModal');
+    document.getElementById('btnGift').onclick = () => {
+      spawnGoalParticles(W / 2, H / 2, '#facc15');
+      AudioSys.playGoal();
+      showBanner('🎁 تم إرسال هدية رائعة!', 2000);
+    };
+    document.getElementById('btnResetPos').onclick = () => {
+      initFormation();
+      showBanner('تمت إعادة تمركز الأقراص', 1500);
+    };
+    document.getElementById('btnSound').onclick = () => {
+      AudioSys.enabled = !AudioSys.enabled;
+      document.getElementById('soundIcon').textContent = AudioSys.enabled ? '🔊' : '🔇';
+    };
+
+    document.getElementById('btnApplySettings').onclick = () => {
+      const p1 = document.getElementById('inputP1Name').value.trim() || 'اللاعب 1 (أزرق)';
+      const p2 = document.getElementById('inputP2Name').value.trim() || 'أحمد (أحمر)';
+      document.getElementById('p1NameDisplay').textContent = p1;
+      document.getElementById('p2NameDisplay').textContent = p2;
+      document.getElementById('p1AvatarBox').textContent = p1[0];
+      document.getElementById('p2AvatarBox').textContent = p2[0];
+
+      matchDuration = parseInt(document.getElementById('inputMatchTime').value, 10);
+      winGoals = parseInt(document.getElementById('inputWinGoals').value, 10);
+
+      document.getElementById('btnChat').style.display = document.getElementById('toggleChat').checked ? 'flex' : 'none';
+      document.getElementById('btnGift').style.display = document.getElementById('toggleGift').checked ? 'flex' : 'none';
+      document.getElementById('btnResetPos').style.display = document.getElementById('toggleReset').checked ? 'flex' : 'none';
+
+      closeModal('settingsModal');
+      showBanner('تم حفظ الإعدادات بنجاح ✓', 1800);
+    };
+
+    document.getElementById('btnNewMatch').onclick = () => {
+      document.getElementById('btnApplySettings').click();
+      startNewMatch();
+    };
+
+    window.onload = () => {
+      initFormation();
+      updateHUD();
+      showBanner('سجّل هدفين قبل نفاذ وقتك!', 2600);
+      gameLoop();
+    };
+  </script>
 </body>
 </html>
+```
