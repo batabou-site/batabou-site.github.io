@@ -3,86 +3,76 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>لوحة تحكم الألعاب</title>
+  <title>دعوة للعب</title>
   <style>
-    :root { --bg:#16171a; --card:#222429; --accent:#2ecc71; --text:#f3f4f6; }
-    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); }
-    .topbar,.bottombar { display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:#101114; }
-    .bottombar { position:fixed; bottom:0; left:0; right:0; border-top:1px solid #2b2e36; }
-    .container { padding:14px 14px 76px; max-width:520px; margin:auto; }
-    .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
-    button { background:var(--card); color:var(--text); border:1px solid #343842; border-radius:10px; padding:8px 12px; cursor:pointer; }
-    button.primary { background:var(--accent); color:#0b150e; font-weight:700; border:none; }
-    .card { background:var(--card); border-radius:14px; padding:14px; margin-bottom:12px; }
-    .games { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
-    .hidden { display:none !important; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      margin-top: 12px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .primary { background: #eab308; color: #0f172a; }
+    .secondary { background: #334155; color: #f8fafc; }
+    .code { font-family: monospace; color: #fde047; }
   </style>
 </head>
 <body>
-  <header class="topbar" id="topbar"></header>
-  <main class="container">
-    <section class="card" id="heroCard"></section>
-    <section class="card" id="gamesCard">
-      <h3>الألعاب</h3>
-      <div class="games" id="gamesList"></div>
-    </section>
-  </main>
-  <nav class="bottombar" id="bottombar"></nav>
+  <div class="card">
+    <h2>دعوة إلى طاولة اللعب</h2>
+    <p>كود الدعوة: <span id="refCode" class="code">---</span></p>
+    <p>رقم الغرفة: <span id="roomCode" class="code">---</span></p>
+
+    <a id="openAppBtn" class="btn primary" href="#">فتح التطبيق الآن</a>
+    <a id="downloadBtn" class="btn secondary" href="https://example.com/app.apk">تحميل التطبيق (APK)</a>
+  </div>
 
   <script>
-    // تحكم كامل بكل زر وإظهاره من مكان واحد (أو اربطه بـ Firebase / لوحة أدمن)
-    const config = {
-      coins: 0,
-      currentGame: "طرنيب سوري ٤١",
-      buttons: {
-        invite: true,
-        topPlayers: true,
-        freeChallenge: true,
-        liveGames: true,
-        rules: true,
-        leaderboard: true,
-        voiceChat: true
-      },
-      games: ["طرنيب", "هاند", "كمبلكس", "محبوسة", "أوغلان", "طرنيب استعمار", "مافيا"],
-      tabs: ["المتجر", "الألعاب", "الرئيسية", "الأندية", "التحديات"]
-    };
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get("ref") || ("INV-" + Math.random().toString(36).substring(2, 8).toUpperCase());
+    const room = params.get("room") || "LOBBY";
 
-    function render() {
-      document.getElementById("topbar").innerHTML = `
-        <div>الرصيد: <strong id="coins">${config.coins}</strong> <button onclick="addCoins()">+</button></div>
-        <div class="row" style="margin:0">
-          <button onclick="alert('الإعدادات')">⚙</button>
-          <button onclick="alert('الأصدقاء')">👥</button>
-        </div>`;
+    document.getElementById("refCode").textContent = ref;
+    document.getElementById("roomCode").textContent = room;
 
-      document.getElementById("heroCard").innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <strong>${config.currentGame}</strong>
-          <div class="row" style="margin:0">
-            ${config.buttons.invite ? '<button onclick="action(\'دعوة\')">ادعُ</button>' : ''}
-            ${config.buttons.topPlayers ? '<button onclick="action(\'أفضل اللاعبين\')">أفضل اللاعبين</button>' : ''}
-          </div>
-        </div>
-        <div style="margin:14px 0;text-align:center">
-          <button class="primary" onclick="action('بدء اللعب')">▶ العب الآن</button>
-        </div>
-        <div class="row">
-          ${config.buttons.liveGames ? '<button onclick="action(\'الألعاب الجارية\')">الألعاب الجارية</button>' : ''}
-          ${config.buttons.rules ? '<button onclick="action(\'القوانين\')">القوانين</button>' : ''}
-          ${config.buttons.leaderboard ? '<button onclick="action(\'لائحة الأبطال\')">لائحة الأبطال</button>' : ''}
-        </div>`;
+    // رابط فتح التطبيق (Deep Link)
+    const appSchemeUrl = `lamma://join?ref=${encodeURIComponent(ref)}&room=${encodeURIComponent(room)}`;
+    const fallbackUrl = document.getElementById("downloadBtn").href;
 
-      document.getElementById("gamesList").innerHTML = config.games
-        .map(g => `<button onclick="selectGame('${g}')">${g}</button>`).join("");
+    const openBtn = document.getElementById("openAppBtn");
+    openBtn.href = appSchemeUrl;
 
-      document.getElementById("bottombar").innerHTML = config.tabs
-        .map(t => `<button onclick="action('${t}')">${t}</button>`).join("");
-    }
+    // محاولة فتح تلقائية مع رجوع للتحميل بعد 1.2 ثانية
+    window.location.href = appSchemeUrl;
+    const timer = setTimeout(() => {
+      window.location.href = fallbackUrl;
+    }, 1200);
 
-    function addCoins(){ config.coins += 100; render(); }
-    function selectGame(g){ config.currentGame = g; render(); }
-    function action(name){ alert("تم الضغط على: " + name); }
-    render();
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) clearTimeout(timer);
+    });
   </script>
 </body>
 </html>
