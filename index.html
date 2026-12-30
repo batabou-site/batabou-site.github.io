@@ -1,78 +1,111 @@
-<!DOCTYPE html>
+import os, json, zipfile, textwrap, shutil
+base = "/mnt/data/noor_almasajid_app"
+os.makedirs(base, exist_ok=True)
+
+index_html = r'''<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>دعوة للعب</title>
-  <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      margin: 0;
-      padding: 20px;
-    }
-    .card {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 16px;
-      padding: 24px;
-      max-width: 420px;
-      width: 100%;
-      text-align: center;
-    }
-    .btn {
-      display: block;
-      width: 100%;
-      padding: 14px;
-      margin-top: 12px;
-      border-radius: 12px;
-      text-decoration: none;
-      font-weight: 700;
-    }
-    .primary { background: #eab308; color: #0f172a; }
-    .secondary { background: #334155; color: #f8fafc; }
-    .code { font-family: monospace; color: #fde047; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#d96e55">
+<meta name="description" content="نور المساجد - مواقيت الصلاة والقرآن والأذكار">
+<link rel="manifest" href="manifest.webmanifest">
+<title>نور المساجد | مواقيت الصلاة</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Amiri:wght@400;700&display=swap');
+:root{--coral:#d96e55;--coral2:#bf5946;--teal:#159d91;--ink:#282321;--muted:#786d68;--paper:#fffdfa;--gold:#e5bd68}
+*{box-sizing:border-box} body{margin:0;background:#f5eee8;color:var(--ink);font-family:Cairo,system-ui,sans-serif}
+.app{max-width:520px;min-height:100vh;margin:auto;background:#fbf8f4;box-shadow:0 0 30px #58372a18;padding-bottom:28px}
+.hero{background:linear-gradient(145deg,#df795f,#c95e4b);color:#fff;padding:24px 20px 28px;border-radius:0 0 30px 30px}
+.top{display:flex;justify-content:space-between;align-items:center}.brand{font-size:19px;font-weight:800}.city{border:1px solid #ffffff75;border-radius:20px;padding:7px 12px;background:#ffffff18;color:white;font:inherit;font-size:12px}
+h1{font-size:26px;margin:28px 0 18px;font-weight:800}.sub{opacity:.9;font-size:13px}
+.countbox{background:#fff;color:#b94e40;border-radius:18px;padding:13px 15px;width:fit-content;min-width:210px;text-align:center;margin:0 auto;box-shadow:0 8px 20px #873d3025}
+.countbox small{display:block;color:#8a7771;font-size:11px}.count{font:700 36px ui-monospace,monospace;direction:ltr;letter-spacing:2px}
+.nextline{text-align:center;margin-top:12px;font-size:13px}
+main{padding:18px 16px}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 12px}.sectionhead h2{font-size:17px;margin:0}.hint{font-size:11px;color:var(--muted)}
+.prayers{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.prayer{background:white;border:1px solid #eee5df;border-radius:15px;padding:12px 6px;text-align:center;box-shadow:0 3px 12px #4b33200b}
+.prayer .name{font-size:12px;color:#766760}.prayer .time{font:700 19px ui-monospace,monospace;direction:ltr;color:#c64e42;margin-top:4px}.prayer.active{border:2px solid var(--coral);background:#fff5f1}.prayer.active .name{color:#b84e40;font-weight:800}
+.card{background:#fff;border-radius:20px;padding:17px;margin-top:16px;box-shadow:0 6px 20px #49382a12;border:1px solid #f0e9e4}
+.cardtitle{font-size:17px;font-weight:800;color:#42758a;margin-bottom:10px}
+.quran{font-family:Amiri,serif;font-size:23px;line-height:1.8;text-align:center;color:#24211f}
+.ayah{background:#faf8f5;border-radius:14px;padding:12px;margin-top:12px;text-align:center;font-family:Amiri,serif;font-size:20px}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.btn{border:0;border-radius:12px;background:var(--coral);color:white;padding:10px 14px;font:700 13px Cairo;cursor:pointer}.btn.secondary{background:#f5e8df;color:#a84f41}.btn.teal{background:var(--teal)}
+.dhikr{font-size:23px;font-weight:700;text-align:center;padding:12px 0}.counter{font:700 32px ui-monospace,monospace;text-align:center;color:var(--teal);direction:ltr}
+.bottomnav{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:18px}.navitem{border:0;background:#fff;border-radius:13px;padding:10px 2px;color:#796b64;font:600 11px Cairo}.navitem span{display:block;font-size:19px;margin-bottom:2px}
+.settings{display:grid;gap:10px}.settings label{font-size:12px;color:#665b55}.settings select,.settings input{width:100%;padding:11px;border:1px solid #e5d8cf;border-radius:12px;background:#fff;font:inherit;color:#302a26}
+.note{font-size:11px;color:#776b65;line-height:1.8;margin-top:12px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#272321;color:white;padding:10px 16px;border-radius:22px;font-size:12px;display:none;z-index:9}
+footer{text-align:center;color:#9b8d84;font-size:10px;padding:20px}
+</style>
 </head>
 <body>
-  <div class="card">
-    <h2>دعوة إلى طاولة اللعب</h2>
-    <p>كود الدعوة: <span id="refCode" class="code">---</span></p>
-    <p>رقم الغرفة: <span id="roomCode" class="code">---</span></p>
+<div class="app">
+<header class="hero">
+ <div class="top"><div class="brand">☾ نور المساجد</div><select id="city" class="city" aria-label="اختر المدينة">
+  <option value="33.5138,36.2765">دمشق</option><option value="36.2021,37.1343">حلب</option><option value="35.9306,36.6339" selected>إدلب</option><option value="34.7308,36.7094">حمص</option><option value="35.1318,36.7515">حماة</option><option value="35.5317,35.7901">اللاذقية</option><option value="34.8890,35.8866">طرطوس</option><option value="32.6189,36.1021">درعا</option><option value="36.5024,40.7477">الحسكة</option><option value="35.3359,40.1408">دير الزور</option><option value="35.9594,39.0078">الرقة</option><option value="33.1250,35.8246">القنيطرة</option><option value="32.7100,36.5660">السويداء</option>
+ </select></div>
+ <h1>إقتربت الصلاة</h1><div class="sub" id="today">مواقيت الصلاة اليومية</div>
+ <div class="countbox"><small id="countLabel">الوقت المتبقي للصلاة القادمة</small><div class="count" id="countdown">--:--:--</div></div>
+ <div class="nextline" id="nextPrayer">جارٍ تحميل مواقيت الصلاة…</div>
+</header>
+<main>
+ <div class="sectionhead"><h2>مواقيت الصلاة</h2><span class="hint" id="hijri"></span></div>
+ <div class="prayers" id="prayers">
+  <div class="prayer"><div class="name">الفجر</div><div class="time">--:--</div></div><div class="prayer"><div class="name">الشروق</div><div class="time">--:--</div></div><div class="prayer"><div class="name">الظهر</div><div class="time">--:--</div></div><div class="prayer"><div class="name">العصر</div><div class="time">--:--</div></div><div class="prayer"><div class="name">المغرب</div><div class="time">--:--</div></div><div class="prayer"><div class="name">العشاء</div><div class="time">--:--</div></div>
+ </div>
+ <section class="card"><div class="cardtitle">۞ قرآن المغرب</div><div class="quran">وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا</div><div class="ayah">تلاوة القرآن الكريم بخشوع وطمأنينة</div><div class="actions"><button class="btn" onclick="toast('سيتم إضافة مكتبة التلاوات الصوتية في النسخة التالية')">استمع للتلاوة</button><button class="btn secondary" onclick="toast('تم حفظ موضع القراءة محلياً عند توفر المصحف')">متابعة القراءة</button></div></section>
+ <section class="card"><div class="cardtitle">داوم على الاستغفار</div><div class="dhikr" id="dhikr">أستغفر الله</div><div class="counter" id="counter">0</div><div class="actions"><button class="btn teal" onclick="increment()">سبّح</button><button class="btn secondary" onclick="resetCount()">تصفير العداد</button><button class="btn secondary" onclick="nextDhikr()">ذكر آخر</button></div></section>
+ <section class="card" id="settings"><div class="cardtitle">الإعدادات والتنبيهات</div><div class="settings">
+  <label>طريقة حساب مواقيت الصلاة<select id="method"><option value="3">رابطة العالم الإسلامي</option><option value="4">أم القرى</option><option value="5">الهيئة المصرية العامة للمساحة</option><option value="2">الجمعية الإسلامية لأمريكا الشمالية</option></select></label>
+  <label>تنبيه قبل الصلاة<select id="reminder"><option value="0">بدون تنبيه مسبق</option><option value="5">قبل 5 دقائق</option><option value="10">قبل 10 دقائق</option><option value="15">قبل 15 دقيقة</option></select></label>
+  <button class="btn" onclick="enableNotifications()">تفعيل إشعارات الصلاة</button>
+ </div><p class="note">مواقيت الصلاة تُجلب عبر خدمة حساب مواقيت خارجية وتتطلب اتصالاً بالإنترنت. تفعيل الإشعارات لا يضمن تشغيل الأذان كاملاً عند إغلاق المتصفح؛ يلزم إصدار Android أصلي بصلاحيات التنبيه الدقيق وتشغيل الصوت في الخلفية.</p></section>
+ <nav class="bottomnav"><button class="navitem" onclick="scrollTo({top:0,behavior:'smooth'})"><span>🕌</span>الرئيسية</button><button class="navitem" onclick="toast('ستضاف بوصلة القبلة في النسخة التالية')"><span>🧭</span>القبلة</button><button class="navitem" onclick="document.getElementById('dhikr').scrollIntoView({behavior:'smooth'})"><span>📿</span>الأذكار</button><button class="navitem" onclick="document.getElementById('settings').scrollIntoView({behavior:'smooth'})"><span>⚙️</span>الإعدادات</button></nav>
+</main><footer>نور المساجد • تقبّل الله طاعتكم</footer>
+</div><div class="toast" id="toast"></div>
+<script>
+const names=['الفجر','الشروق','الظهر','العصر','المغرب','العشاء'];let prayerTimes=[],nextIndex=0,dhikrIndex=0,count=Number(localStorage.getItem('tasbih')||0);
+const dhikrs=['أستغفر الله','سبحان الله','الحمد لله','الله أكبر','لا إله إلا الله'];
+document.getElementById('counter').textContent=count;
+function toast(msg){let t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
+function increment(){count++;localStorage.setItem('tasbih',count);document.getElementById('counter').textContent=count}
+function resetCount(){count=0;localStorage.setItem('tasbih',count);document.getElementById('counter').textContent=count}
+function nextDhikr(){dhikrIndex=(dhikrIndex+1)%dhikrs.length;document.getElementById('dhikr').textContent=dhikrs[dhikrIndex]}
+function localDate(){let d=new Date();return d.toLocaleDateString('ar-SY',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}
+document.getElementById('today').textContent=localDate();
+async function loadTimes(){let [lat,lon]=document.getElementById('city').value.split(',');let method=document.getElementById('method').value;let d=new Date();let url=`https://api.aladhan.com/v1/timings/${Math.floor(d.getTime()/1000)}?latitude=${lat}&longitude=${lon}&method=${method}`;
+try{let r=await fetch(url);if(!r.ok)throw Error();let j=await r.json();let t=j.data.timings;let keys=['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'];prayerTimes=keys.map(k=>t[k].slice(0,5));document.querySelectorAll('.prayer').forEach((el,i)=>el.querySelector('.time').textContent=prayerTimes[i]);document.getElementById('hijri').textContent=`${j.data.date.hijri.day} ${j.data.date.hijri.month.ar} ${j.data.date.hijri.year} هـ`;updateCountdown()}catch(e){document.getElementById('nextPrayer').textContent='تعذّر تحميل المواقيت. تحقق من الإنترنت ثم أعد المحاولة.'}}
+function updateCountdown(){if(!prayerTimes.length)return;let now=new Date(),target=null;nextIndex=-1;for(let i=0;i<prayerTimes.length;i++){let [h,m]=prayerTimes[i].split(':').map(Number),x=new Date();x.setHours(h,m,0,0);if(x>now){target=x;nextIndex=i;break}}if(!target){let [h,m]=prayerTimes[0].split(':').map(Number);target=new Date();target.setDate(target.getDate()+1);target.setHours(h,m,0,0);nextIndex=0}
+document.querySelectorAll('.prayer').forEach((el,i)=>el.classList.toggle('active',i===nextIndex));let diff=Math.max(0,target-now),hh=Math.floor(diff/3600000),mm=Math.floor(diff%3600000/60000),ss=Math.floor(diff%60000/1000);document.getElementById('countdown').textContent=[hh,mm,ss].map(x=>String(x).padStart(2,'0')).join(':');document.getElementById('nextPrayer').textContent=`الصلاة القادمة: ${names[nextIndex]} • ${prayerTimes[nextIndex]}`}
+async function enableNotifications(){if(!('Notification'in window)){toast('المتصفح لا يدعم الإشعارات');return}let p=await Notification.requestPermission();toast(p==='granted'?'تم السماح بالإشعارات من المتصفح':'لم يتم منح إذن الإشعارات')}
+document.getElementById('city').addEventListener('change',loadTimes);document.getElementById('method').addEventListener('change',loadTimes);loadTimes();setInterval(updateCountdown,1000);
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>'''
 
-    <a id="openAppBtn" class="btn primary" href="#">فتح التطبيق الآن</a>
-    <a id="downloadBtn" class="btn secondary" href="https://example.com/app.apk">تحميل التطبيق (APK)</a>
-  </div>
+manifest = {"name":"نور المساجد - مواقيت الصلاة","short_name":"نور المساجد","start_url":"./index.html","display":"standalone","background_color":"#fbf8f4","theme_color":"#d96e55","lang":"ar","dir":"rtl"}
+sw = r'''const CACHE='noor-masajid-v1';const ASSETS=['./','./index.html','./manifest.webmanifest'];self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));self.addEventListener('fetch',e=>{if(e.request.method==='GET'&&new URL(e.request.url).origin===location.origin)e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))})'''
+readme = """نور المساجد — نموذج أولي قابل للتجربة على الهاتف
 
-  <script>
-    const params = new URLSearchParams(window.location.search);
-    const ref = params.get("ref") || ("INV-" + Math.random().toString(36).substring(2, 8).toUpperCase());
-    const room = params.get("room") || "LOBBY";
+التشغيل:
+1) فك ضغط الملف.
+2) ارفع المجلد إلى استضافة HTTPS مجانية (مثل GitHub Pages) أو افتحه عبر خادم محلي يدعم HTTPS.
+3) افتح الرابط في Chrome على Android، ثم قائمة ⋮ > إضافة إلى الشاشة الرئيسية / تثبيت التطبيق.
 
-    document.getElementById("refCode").textContent = ref;
-    document.getElementById("roomCode").textContent = room;
+المتوفر في هذا الإصدار:
+- واجهة عربية مستوحاة من الشاشة الثالثة: عدّ تنازلي للصلاة، مواقيت، قرآن، أذكار، تسبيح، إعدادات.
+- مدن سورية محددة مسبقاً.
+- جلب المواقيت والتاريخ الهجري عبر AlAdhan API عند توفر الإنترنت.
+- عداد تسبيح محفوظ محلياً.
 
-    // رابط فتح التطبيق (Deep Link)
-    const appSchemeUrl = `lamma://join?ref=${encodeURIComponent(ref)}&room=${encodeURIComponent(room)}`;
-    const fallbackUrl = document.getElementById("downloadBtn").href;
-
-    const openBtn = document.getElementById("openAppBtn");
-    openBtn.href = appSchemeUrl;
-
-    // محاولة فتح تلقائية مع رجوع للتحميل بعد 1.2 ثانية
-    window.location.href = appSchemeUrl;
-    const timer = setTimeout(() => {
-      window.location.href = fallbackUrl;
-    }, 1200);
-
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) clearTimeout(timer);
-    });
-  </script>
-</body>
-</html>
+مهم:
+هذا نموذج ويب تقدمي (PWA)، وليس APK أصلياً. الإشعارات في هذا الإصدار ليست أذاناً كاملاً مضموناً عند إغلاق التطبيق. لتقديم أذان تلقائي موثوق بالخلفية نحتاج بناء نسخة Android أصلية (Kotlin/Flutter) مع ملفات صوت مرخصة، جدولة تنبيهات دقيقة، صلاحيات Android، واختبار على أجهزة فعلية. كما يجب مراجعة طريقة الحساب وضبطها محلياً قبل الاعتماد على المواقيت.
+"""
+with open(os.path.join(base,"index.html"),"w",encoding="utf-8") as f:f.write(index_html)
+with open(os.path.join(base,"manifest.webmanifest"),"w",encoding="utf-8") as f:json.dump(manifest,f,ensure_ascii=False)
+with open(os.path.join(base,"sw.js"),"w",encoding="utf-8") as f:f.write(sw)
+with open(os.path.join(base,"README.txt"),"w",encoding="utf-8") as f:f.write(readme)
+zip_path="/mnt/data/noor_almasajid_app.zip"
+with zipfile.ZipFile(zip_path,"w",zipfile.ZIP_DEFLATED) as z:
+    for fn in os.listdir(base): z.write(os.path.join(base,fn),fn)
+print(zip_path, os.path.getsize(zip_path))
